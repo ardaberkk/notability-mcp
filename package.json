@@ -1,0 +1,52 @@
+{
+  "name": "notability-mcp",
+  "version": "0.1.0",
+  "description": "Unofficial MCP server for the Notability desktop app on Windows: read, search and organize your notes from Claude",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node cli.mjs",
+    "test:read": "node smoke-test.mjs",
+    "test:write": "node write-test.mjs",
+    "setup": "node cli.mjs setup",
+    "uninstall-setup": "node cli.mjs uninstall",
+    "backup": "node cli.mjs backup"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "notability",
+    "claude",
+    "notes"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "notability-mcp": "cli.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "os": [
+    "win32"
+  ],
+  "files": [
+    "*.mjs",
+    "window.ps1",
+    "patch/",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ardaberkk/notability-mcp.git"
+  },
+  "homepage": "https://github.com/ardaberkk/notability-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/ardaberkk/notability-mcp/issues"
+  },
+  "author": "ardaberkk"
+}

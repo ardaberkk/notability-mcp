@@ -1,0 +1,6 @@
+node_modules/
+data/
+smoke-images/
+*.log
+*.tmp
+.env
