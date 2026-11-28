@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 const HELP = `notability-mcp — unofficial MCP server for the Notability desktop app (Windows)
 
 Usage:
-  notability-mcp            Start the MCP server on stdio (this is what Claude runs)
+  notability-mcp            Start the MCP server on stdio (this is what MCP clients run)
   notability-mcp setup      Add the MCP badge to Notability and launch flags to its shortcuts
   notability-mcp uninstall  Undo setup (restores Notability's files and shortcuts)
   notability-mcp status     Show whether setup is applied

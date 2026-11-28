@@ -1,7 +1,7 @@
 {
   "name": "notability-mcp",
   "version": "0.1.0",
-  "description": "Unofficial MCP server for the Notability desktop app on Windows: read, search and organize your notes from Claude",
+  "description": "Unofficial MCP server for the Notability desktop app on Windows: read, search and organize your notes from any MCP client",
   "main": "server.mjs",
   "scripts": {
     "start": "node cli.mjs",
@@ -15,7 +15,6 @@
     "mcp",
     "model-context-protocol",
     "notability",
-    "claude",
     "notes"
   ],
   "license": "MIT",

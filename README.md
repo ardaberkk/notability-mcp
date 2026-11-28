@@ -1,6 +1,6 @@
 ﻿# Notability MCP (unofficial)
 
-An [MCP](https://modelcontextprotocol.io) server that lets Claude (or any MCP client) read, search and organize your notes in the **Notability desktop app for Windows**.
+An [MCP](https://modelcontextprotocol.io) server that lets AI assistants and other MCP clients read, search and organize your notes in the **Notability desktop app for Windows**.
 
 > **Unofficial connector.** This project is not affiliated with, endorsed by or supported by Ginger Labs. It relies on undocumented internals of the Notability desktop app, so an app update can break it at any time. Use it at your own risk and keep backups.
 >
@@ -17,7 +17,7 @@ Ginger Labs offers an [official MCP server](https://support.gingerlabs.com/en-us
 | Where it runs | Notability's cloud | Locally, through the Windows desktop app |
 | Plans | Plus, Pro, Business, Business Pro | Any plan that can use the Windows desktop app |
 
-If you only need to read and search, the official server is the simpler and safer choice. Use this one if you want Claude to organize your library.
+If you only need to read and search, the official server is the simpler and safer choice. Use this one if you want your assistant to organize your library.
 
 ## What it can do
 
@@ -34,7 +34,7 @@ Every change goes through Notability's own sync, so it shows up on your other de
 
 - Windows 10 or 11 with the Notability desktop app installed and signed in
 - [Node.js](https://nodejs.org) 22 or newer
-- An MCP client, for example Claude Code or Claude Desktop
+- An MCP client that supports local (stdio) servers
 
 ## Install
 
@@ -147,7 +147,7 @@ Every write waits until Notability's outgoing queue is empty and the change appe
 
 Notes:
 - Nothing is ever permanently deleted. `trash_note` moves notes to Recently Deleted.
-- Notability doesn't recognize handwriting locally. Handwriting only becomes searchable once a transcript is stored with `set_note_transcript`, for example after Claude reads the note with `read_note`.
+- Notability doesn't recognize handwriting locally. Handwriting only becomes searchable once a transcript is stored with `set_note_transcript`, for example after an assistant reads the note with `read_note`.
 - The search index is stored in `%APPDATA%\notability-mcp\index.json`. Run `refresh_index` after notes change; it works in ~40-second batches.
 
 ## Command line
