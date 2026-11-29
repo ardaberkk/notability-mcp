@@ -5,6 +5,7 @@ import { cdp, inPage, sleep, windowState, startHeartbeat } from "./cdp.mjs";
 import { registerWriteTools } from "./writeTools.mjs";
 import { registerSearchTools } from "./searchTools.mjs";
 import { ensureBridge } from "./bridge.mjs";
+import { exportNotePdf, readPdfPages, savePdfCopy } from "./pdfRead.mjs";
 import { ensurePatched } from "./patch/patch.mjs";
 
 const json = (value) => ({ content: [{ type: "text", text: JSON.stringify(value, null, 2) }] });
@@ -325,21 +326,56 @@ server.registerTool("get_note", {
   return { content };
 });
 
+async function readNoteScreen(note, startView, maxViews) {
+  return withNoteOpen(note, async () => {
+    const empty = await inPage(async (db, noteId) => window.__notabilityMcp.collab.noteManager._sessionStorage.get(noteId).isVoidOfContent(), note.id);
+    return empty ? { text: `"${note.title}" is empty.`, images: [] } : captureViews(note, startView, maxViews);
+  });
+}
+
+async function readNotePdf(note, startPage, maxPages, images, savePath) {
+  const { pages: total } = await exportNotePdf(note.id, note.updatedAt);
+  if (startPage > total) throw new Error(`"${note.title}" only has ${total} pages.`);
+  const saved = savePath ? await savePdfCopy(savePath) : null;
+  const result = await readPdfPages(startPage, maxPages, images);
+  const end = result.pages.at(-1)?.number ?? startPage;
+  const content = [];
+  const header = `"${note.title}": pages ${startPage}–${end} of ${total} (exported by Notability as PDF, kept in memory only).`
+    + (end < total ? ` Call read_note again with start_page=${end + 1} for the rest.` : "")
+    + (saved ? ` Saved a copy to ${savePath} (${(saved / 1e6).toFixed(1)} MB).` : "");
+  content.push({ type: "text", text: header });
+  for (const page of result.pages) {
+    content.push({ type: "text", text: `--- Page ${page.number} ---\n${page.text || (page.image ? "(no text layer: handwriting or drawing, see image)" : "(blank)")}` });
+    if (page.image) content.push({ type: "image", data: page.image, mimeType: "image/jpeg" });
+  }
+  return content;
+}
+
 server.registerTool("read_note", {
-  description: "Open a Notability note in the app and return it as images, top to bottom, so handwriting, typed text, PDFs and drawings can be read. Long notes come back in batches of views.",
+  description: "Read a Notability note. By default Notability exports it as a PDF in memory (nothing is saved to disk); you get each page's text, plus a page image where there is handwriting, drawings or no text. mode \"screen\" instead captures the note from the app window. Long notes come back in batches.",
   inputSchema: {
     id: z.string(),
-    start_view: z.number().int().min(1).optional().describe("1-based view to start from. Default 1"),
-    max_views: z.number().int().min(1).max(20).optional().describe("Default 8"),
+    mode: z.enum(["pdf", "screen"]).optional().describe("Default pdf. Falls back to screen if the PDF export fails."),
+    start_page: z.number().int().min(1).optional().describe("pdf mode: 1-based page to start from. Default 1"),
+    max_pages: z.number().int().min(1).max(30).optional().describe("pdf mode: default 10"),
+    images: z.enum(["auto", "all", "none"]).optional().describe("pdf mode: auto (default) = images only for pages with handwriting, drawings or little text"),
+    save_pdf: z.string().optional().describe("pdf mode: optional file path to also save the exported PDF. Omit to keep nothing on disk."),
+    start_view: z.number().int().min(1).optional().describe("screen mode: 1-based view to start from. Default 1"),
+    max_views: z.number().int().min(1).max(20).optional().describe("screen mode: default 8"),
   },
-}, async ({ id, start_view, max_views }) => exclusive(async () => {
+}, async ({ id, mode, start_page, max_pages, images, save_pdf, start_view, max_views }) => exclusive(async () => {
   const library = await loadLibrary();
   const note = findNote(library, id);
-  const { text, images } = await withNoteOpen(note, async () => {
-    const empty = await inPage(async (db, noteId) => window.__notabilityMcp.collab.noteManager._sessionStorage.get(noteId).isVoidOfContent(), note.id);
-    return empty ? { text: `"${note.title}" is empty.`, images: [] } : captureViews(note, start_view ?? 1, max_views ?? 8);
-  });
-  return { content: [{ type: "text", text }, ...images] };
+  if (mode !== "screen") {
+    try {
+      return { content: await readNotePdf(note, start_page ?? 1, max_pages ?? 10, images ?? "auto", save_pdf) };
+    } catch (error) {
+      const { text, images: shots } = await readNoteScreen(note, start_view ?? 1, max_views ?? 8);
+      return { content: [{ type: "text", text: `PDF export failed (${error.message}); showing the note from the app window instead.\n${text}` }, ...shots] };
+    }
+  }
+  const { text, images: shots } = await readNoteScreen(note, start_view ?? 1, max_views ?? 8);
+  return { content: [{ type: "text", text }, ...shots] };
 }));
 
 registerWriteTools(server, { loadLibrary, findNote, resolveOrganizer, descendantIds, describeNote, exclusive });

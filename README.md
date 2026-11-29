@@ -85,7 +85,7 @@ If Notability isn't running with the debug port when a tool is first used, the s
 - `--remote-debugging-port=9222`
 - `--disable-features=CalculateNativeWinOcclusion`, `--disable-backgrounding-occluded-windows` and `--disable-renderer-backgrounding`, so pages keep rendering while the window is covered
 
-For `read_note`, a minimized window is restored without taking focus and minimized again afterwards, because Chromium doesn't draw PDF pages in a minimized window.
+`read_note` uses Notability's own "Export as PDF" pipeline, captures the result in memory instead of a file, and extracts page text and page images with the app's PDF.js. Only the most recently read note's PDF is kept in memory, so the next page batch is fast. Notability briefly shows its "PDF exported" notice while this happens. In `screen` mode, a minimized window is restored without taking focus and minimized again afterwards, because Chromium doesn't draw pages in a minimized window.
 
 Every write waits until Notability's outgoing queue is empty and the change appears locally. It then checks again 1.5 s later, so a change the server rejects afterwards is reported as an error, not as a success.
 
@@ -101,7 +101,7 @@ Every write waits until Notability's outgoing queue is empty and the change appe
 | `list_notes` | Notes with their folder, dates, favorite and recording flags. Filter by folder (including subfolders), unfiled, favorites, recordings or Recently Deleted; sort by last opened, updated, created or title |
 | `search_notes` | Notes whose title or folder contains the query |
 | `get_note` | One note's details plus its cached thumbnail |
-| `read_note` | Opens a note and returns it as page images, top to bottom, in overlapping views, so handwriting, PDFs and drawings can be read. Long notes come back in batches |
+| `read_note` | Reads a note page by page. Notability exports it to PDF **in memory only** (nothing is written to disk unless `save_pdf` is given); each page comes back as exact text, plus a page image where there is handwriting, drawings or no text. `mode: "screen"` captures the app window instead and is used automatically if the export fails |
 | `get_note_text` | A note's typed text and page count, without opening it on screen |
 
 **Search**
